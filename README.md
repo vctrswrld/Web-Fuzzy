@@ -10,6 +10,7 @@ Aplikasi web untuk membandingkan warmindo berdasarkan harga, jarak, dan fasilita
 - Lihat konversi jarak dari meter ke kilometer.
 - Validasi menandai kolom yang salah dan menjelaskan cara memperbaikinya.
 - Tampilkan peringkat warmindo beserta skor rekomendasi.
+- Buka rincian per warmindo untuk melihat kurva keanggotaan, nilai fuzzy input, tabel aturan aktif, dan defuzzifikasi.
 
 ## Teknologi
 
@@ -55,7 +56,9 @@ Setiap kriteria difuzzifikasi menjadi dua himpunan:
 - Jarak: **dekat** dan **jauh**, dengan batas transisi 100–5.000 meter.
 - Fasilitas: **lengkap** dan **kurang**, pada rentang 0–100.
 
-Sistem mengevaluasi delapan kombinasi aturan. Operator AND menggunakan nilai minimum; aturan dengan minimal dua kondisi baik menghasilkan rekomendasi tinggi. Skor akhir dihitung dengan rata-rata berbobot nilai keluaran aturan.
+Sistem mengevaluasi delapan kombinasi aturan. Operator AND menggunakan nilai minimum; aturan dengan minimal dua kondisi baik menghasilkan rekomendasi tinggi. Untuk konsekuen Tsukamoto, fungsi output monoton memakai `μtinggi(z) = z / 100` dan `μrendah(z) = 1 − z / 100`, sehingga `z` diperoleh dari invers fungsi sesuai nilai α. Skor akhir dihitung dengan rata-rata berbobot `Σ(α × z) / Σα`.
+
+Pada hasil, rincian setiap warmindo menampilkan empat grafik: kurva harga, jarak, fasilitas, dan output rekomendasi. Tabel pertama memperlihatkan derajat keanggotaan input, sedangkan tabel inferensi menampilkan aturan aktif, keputusan, α, nilai Z, dan α × Z. Skor akhir ditunjukkan sebagai `Σ(α × Z) / Σα`. Kurva, aturan, dan angka rinci disajikan agar proses rekomendasi dapat diperiksa; aturan “minimal dua kondisi baik” merupakan rule base yang dipakai aplikasi.
 
 ## Struktur proyek
 

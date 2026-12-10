@@ -160,9 +160,126 @@
           <span class="rank-score">{{ "%.1f"|format(warmindo.skor) }}</span>
         </div>
         {% endfor %}
+        <div class="analysis-list">
+          {% for warmindo in hasil %}
+          <details class="analysis-details">
+            <summary>
+              <span>Rincian perhitungan — {{ warmindo.nama }}</span>
+              <span class="analysis-toggle">Lihat kurva & tabel</span>
+            </summary>
+            <div class="analysis-content">
+              <h3>Kurva fungsi keanggotaan</h3>
+              <p class="analysis-intro">Titik pada kurva menunjukkan nilai input warmindo ini. Harga dan jarak yang lebih rendah dianggap lebih baik; fasilitas yang lebih tinggi dianggap lebih baik.</p>
+              <div class="curve-grid">
+                {% for chart in warmindo.grafik %}
+                <figure class="curve-card">
+                  <figcaption>
+                    <strong>{{ chart.label }}</strong>
+                    <span>Input: {{ chart.input_label }}</span>
+                  </figcaption>
+                  <svg class="membership-chart" viewBox="0 0 310 154" role="img" aria-label="Kurva keanggotaan {{ chart.label }}, input {{ chart.input_label }}">
+                    <line class="chart-gridline" x1="{{ chart.left }}" y1="16" x2="{{ chart.right }}" y2="16"/>
+                    <line class="chart-gridline" x1="{{ chart.left }}" y1="66" x2="{{ chart.right }}" y2="66"/>
+                    <line class="chart-axis" x1="{{ chart.left }}" y1="{{ chart.bottom }}" x2="{{ chart.right }}" y2="{{ chart.bottom }}"/>
+                    <line class="chart-axis" x1="{{ chart.left }}" y1="{{ chart.top }}" x2="{{ chart.left }}" y2="{{ chart.bottom }}"/>
+                    <text class="chart-y-label" x="7" y="20">1,0</text>
+                    <text class="chart-y-label" x="7" y="70">0,5</text>
+                    <text class="chart-y-label" x="7" y="120">0</text>
+                    <polyline class="curve-line" points="{{ chart.baik.points }}" stroke="{{ chart.baik.color }}"/>
+                    <polyline class="curve-line" points="{{ chart.buruk.points }}" stroke="{{ chart.buruk.color }}"/>
+                    <line class="chart-marker" x1="{{ chart.marker_x }}" y1="{{ chart.top }}" x2="{{ chart.marker_x }}" y2="{{ chart.bottom }}"/>
+                    <circle class="curve-point" cx="{{ chart.marker_x }}" cy="{{ chart.baik.marker_y }}" r="4" fill="{{ chart.baik.color }}">
+                      <title>{{ chart.baik.label }}: {{ chart.baik.membership_label }}</title>
+                    </circle>
+                    <circle class="curve-point" cx="{{ chart.marker_x }}" cy="{{ chart.buruk.marker_y }}" r="4" fill="{{ chart.buruk.color }}">
+                      <title>{{ chart.buruk.label }}: {{ chart.buruk.membership_label }}</title>
+                    </circle>
+                    <text class="chart-x-label" x="{{ chart.left }}" y="133" text-anchor="start">{{ chart.x0_label }}</text>
+                    {% if chart.threshold_a > 0 and chart.threshold_a / chart.domain_max > 0.08 and chart.threshold_a < chart.domain_max %}
+                    <text class="chart-x-label" x="{{ chart.left + (chart.threshold_a / chart.domain_max) * (chart.right - chart.left) }}" y="133" text-anchor="middle">{{ chart.threshold_a_label }}</text>
+                    {% endif %}
+                    {% if chart.threshold_b < chart.domain_max %}
+                    <text class="chart-x-label" x="{{ chart.left + (chart.threshold_b / chart.domain_max) * (chart.right - chart.left) }}" y="133" text-anchor="middle">{{ chart.threshold_b_label }}</text>
+                    {% endif %}
+                    <text class="chart-x-label" x="{{ chart.right }}" y="133" text-anchor="end">{{ chart.x_max_label }}</text>
+                  </svg>
+                  <div class="curve-legend">
+                    <span><i style="--curve-color: {{ chart.baik.color }}"></i>{{ chart.baik.label }} <b>{{ chart.baik.membership_label }}</b></span>
+                    <span><i style="--curve-color: {{ chart.buruk.color }}"></i>{{ chart.buruk.label }} <b>{{ chart.buruk.membership_label }}</b></span>
+                  </div>
+                  <div class="curve-formulas">
+                    <span>{{ chart.formula_baik }}</span>
+                    <span>{{ chart.formula_buruk }}</span>
+                  </div>
+                  {% if chart.outside_domain %}<small class="curve-caption">Nilai berada di atas rentang grafik; kurva sudah mencapai nilai tetap setelah {{ chart.threshold_b_label }}.</small>{% endif %}
+                </figure>
+                {% endfor %}
+              </div>
+
+              <h3>Derajat keanggotaan input</h3>
+              <div class="table-scroll">
+                <table class="fuzzy-table membership-table">
+                  <thead>
+                    <tr><th>Kriteria</th><th>Nilai input</th><th>μ kondisi baik</th><th>μ kondisi lainnya</th></tr>
+                  </thead>
+                  <tbody>
+                    {% for item in warmindo.derajat %}
+                    <tr>
+                      <th scope="row">{{ item.label }}</th>
+                      <td>{% if item.unit == 'Rp' %}Rp{{ "{:,.0f}".format(item.input).replace(",", ".") }}{% elif item.unit == 'm' %}{{ "%.0f"|format(item.input) }} m{% else %}{{ "%.0f"|format(item.input) }} poin{% endif %}</td>
+                      <td>{{ item.baik_label }}: <strong>{{ item.baik_text }}</strong></td>
+                      <td>{{ item.buruk_label }}: <strong>{{ item.buruk_text }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="inference-heading">
+                <div>
+                  <h3>Rincian inferensi & defuzzifikasi</h3>
+                  <p>Operator AND menggunakan nilai minimum. Baris dengan α = 0 tidak ditampilkan karena tidak aktif.</p>
+                </div>
+                <span>{{ warmindo.jumlah_aturan }} aturan · {{ warmindo.aturan|length }} aktif</span>
+              </div>
+              <div class="table-scroll">
+                <table class="fuzzy-table inference-table">
+                  <colgroup>
+                    <col class="rule-column">
+                    <col class="condition-column">
+                    <col class="decision-column">
+                    <col class="number-column">
+                    <col class="number-column">
+                    <col class="number-column">
+                  </colgroup>
+                  <thead>
+                    <tr><th>Rule</th><th>Kondisi</th><th>Keputusan</th><th>α</th><th>Z</th><th>α × Z</th></tr>
+                  </thead>
+                  <tbody>
+                    {% for rule in warmindo.aturan %}
+                    <tr>
+                      <th scope="row">{{ rule.nomor }}</th>
+                      <td>{{ rule.kondisi }}</td>
+                      <td><span class="decision-tag decision-{{ rule.keputusan|lower }}">{{ rule.keputusan }}</span></td>
+                      <td>{{ "%.3f"|format(rule.alpha) }}</td>
+                      <td>{{ "%.2f"|format(rule.z) }}</td>
+                      <td>{{ "%.3f"|format(rule.alpha_z) }}</td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                  <tfoot>
+                    <tr><th colspan="3">Jumlah</th><td>{{ "%.3f"|format(warmindo.total_alpha) }}</td><td>—</td><td>{{ "%.3f"|format(warmindo.total_alpha_z) }}</td></tr>
+                  </tfoot>
+                </table>
+              </div>
+              <p class="defuzz-formula">Skor akhir = Σ(α × Z) ÷ Σα = {{ "%.3f"|format(warmindo.total_alpha_z) }} ÷ {{ "%.3f"|format(warmindo.total_alpha) }} = <strong>{{ "%.2f"|format(warmindo.skor) }}</strong></p>
+            </div>
+          </details>
+          {% endfor %}
+        </div>
         <div class="method-note">
           <span class="method-icon" aria-hidden="true">i</span>
-          <p>Skor dihitung dengan metode Fuzzy Tsukamoto: harga lebih rendah, jarak lebih dekat, dan fasilitas lebih lengkap menjadi pertimbangan. Gunakan data survei yang konsisten; hasil ini adalah alat bantu, bukan pengganti pengecekan langsung.</p>
+          <p>Kurva dan tabel memperlihatkan proses Fuzzy Tsukamoto untuk tiap warmindo. Batas transisi harga, jarak, dan aturan keputusan merupakan parameter model yang digunakan untuk membandingkan data.</p>
         </div>
       </div>
     </section>

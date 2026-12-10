@@ -4,7 +4,7 @@ import re
 
 from flask import Flask, render_template, request, send_from_directory
 
-from fuzzy import hitung_skor
+from fuzzy import hitung_detail
 
 app = Flask(__name__)
 
@@ -122,14 +122,15 @@ def index():
                 field_errors=field_errors,
             ), 400
 
-        hasil = sorted(
-            (
-                {**w, "skor": hitung_skor(w["harga"], w["jarak"], w["fasilitas"])}
-                for w in data
-            ),
-            key=lambda w: w["skor"],
-            reverse=True,
-        )
+        hasil = []
+        for warmindo in data:
+            detail = hitung_detail(
+                warmindo["harga"],
+                warmindo["jarak"],
+                warmindo["fasilitas"],
+            )
+            hasil.append({**warmindo, **detail})
+        hasil.sort(key=lambda warmindo: warmindo["skor"], reverse=True)
     return render_template(
         "index.html",
         data=data,
