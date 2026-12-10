@@ -320,6 +320,23 @@
       var loading = document.querySelector("[data-loading]");
       var submitLabel = document.querySelector("[data-submit-label]");
       var submitSpinner = document.querySelector("[data-submit-spinner]");
+      var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+      function playAnimation(element, keyframes, duration, easing) {
+        if (reduceMotion.matches || typeof element.animate !== "function") return null;
+        return element.animate(keyframes, {
+          duration: duration,
+          easing: easing,
+          fill: "both"
+        });
+      }
+
+      function animateIn(element) {
+        playAnimation(element, [
+          { opacity: 0, transform: "translateY(10px)" },
+          { opacity: 1, transform: "translateY(0)" }
+        ], 240, "ease-out");
+      }
 
       function updateCard(card) {
         var distance = card.querySelector("[data-distance]");
@@ -354,6 +371,7 @@
       addButton.addEventListener("click", function () {
         var card = template.content.firstElementChild.cloneNode(true);
         list.appendChild(card);
+        animateIn(card);
         if (results) results.hidden = true;
         refreshList();
         card.querySelector('input[name="nama[]"]').focus();
@@ -362,9 +380,22 @@
       list.addEventListener("click", function (event) {
         var removeButton = event.target.closest("[data-remove]");
         if (!removeButton) return;
-        removeButton.closest("[data-warmindo-card]").remove();
+        var card = removeButton.closest("[data-warmindo-card]");
+        removeButton.disabled = true;
+        var animation = playAnimation(card, [
+          { opacity: 1, transform: "translateY(0)", maxHeight: card.offsetHeight + "px" },
+          { opacity: 0, transform: "translateY(-8px)", maxHeight: "0px", paddingTop: "0px", paddingBottom: "0px" }
+        ], 180, "ease-in");
+        if (animation) {
+          animation.onfinish = function () {
+            card.remove();
+            refreshList();
+          };
+        } else {
+          card.remove();
+          refreshList();
+        }
         if (results) results.hidden = true;
-        refreshList();
       });
 
       list.addEventListener("input", function (event) {
@@ -397,12 +428,21 @@
       refreshList();
 
       if (results) {
+        document.querySelectorAll(".analysis-details").forEach(function (details) {
+          details.addEventListener("toggle", function () {
+            if (!details.open) return;
+            var content = details.querySelector(".analysis-content");
+            animateIn(content);
+          });
+        });
+
         window.requestAnimationFrame(function () {
           results.scrollIntoView({
-            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+            behavior: reduceMotion.matches ? "auto" : "smooth",
             block: "start"
           });
           document.getElementById("results-title").focus({ preventScroll: true });
+          animateIn(results);
         });
       }
     }());
